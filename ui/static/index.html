@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>The Creswell Grand Theatre — Neuro-Symbolic Microkernel X-Ray</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">CG</div>
+      <div class="brand-text">
+        <h1>The Creswell Grand Theatre</h1>
+        <p class="subtitle">Neuro-Symbolic Microkernel Demo &amp; Live Kernel X-Ray</p>
+      </div>
+    </div>
+
+    <div class="mode-toggle" role="radiogroup" aria-label="Execution Mode">
+      <button type="button" class="mode-btn active" data-mode="microkernel" role="radio" aria-checked="true">
+        <span class="mode-dot mode-dot--micro"></span>
+        Microkernel
+        <span class="mode-sub">Cognitive MCP</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="vanilla" role="radio" aria-checked="false">
+        <span class="mode-dot mode-dot--vanilla"></span>
+        Vanilla SLM
+        <span class="mode-sub">No MCP</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="preamble_stuffed" role="radio" aria-checked="false">
+        <span class="mode-dot mode-dot--preamble"></span>
+        Preamble-Stuffed
+        <span class="mode-sub">Raw 108 KB</span>
+      </button>
+    </div>
+
+    <div class="topbar-actions">
+      <div id="mlx-health-pill" class="health-pill health-pill--checking" aria-live="polite">
+        <span class="pulse-dot"></span>
+        <span id="mlx-health-text">Checking MLX…</span>
+      </div>
+      <button type="button" id="reset-btn" class="btn-secondary">Reset DB &amp; Session</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ================================================================ -->
+    <!-- LEFT PANEL: "Dumb" Front-End Patron/Staff Chat                   -->
+    <!-- ================================================================ -->
+    <section class="panel panel-chat" aria-labelledby="chat-panel-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="chat-panel-title">Front-End Patron / Staff Chat</h2>
+          <p class="panel-caption">Zero-preamble client — forwards raw user messages only</p>
+        </div>
+        <span class="airgap-pill" title="HF_HUB_OFFLINE=1 • Loopback only">100% Air-Gapped</span>
+      </div>
+
+      <div class="preset-bar">
+        <label for="preset-select" class="sr-only">Select theatre scenario preset</label>
+        <select id="preset-select" class="preset-select">
+          <option value="">Loading scenario presets…</option>
+        </select>
+        <button type="button" id="load-preset-btn" class="btn-accent">Run Preset</button>
+      </div>
+      <div id="preset-meta" class="preset-meta hidden"></div>
+
+      <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Conversation transcript">
+        <div class="empty-state">
+          <p class="empty-title">Select a scenario preset above or type any Box Office / FOH / Finance enquiry.</p>
+          <p class="empty-hint">Switch between <strong>Microkernel</strong>, <strong>Vanilla SLM</strong>, and <strong>Preamble-Stuffed</strong> on the exact same prompt to compare compliance, KV-cache hits, and wire payload live.</p>
+        </div>
+      </div>
+
+      <div id="followup-bar" class="followup-bar hidden">
+        <span class="followup-label">Next Turn Ready:</span>
+        <button type="button" id="followup-btn" class="btn-followup"></button>
+      </div>
+
+      <!-- Raw Wire Payload Inspector Drawer (native <details>) -->
+      <details id="wire-drawer" class="wire-drawer">
+        <summary class="wire-summary">
+          <span class="wire-summary-title">Raw Wire Payload Inspector</span>
+          <span id="wire-badge" class="wire-badge wire-badge--zero">Waiting for first turn…</span>
+        </summary>
+        <div class="wire-body">
+          <div class="wire-stats-row">
+            <span>Wire Sent: <strong id="wire-bytes-sent">0 B</strong></span>
+            <span>Preamble Equivalent: <strong id="wire-bytes-preamble">0 B</strong></span>
+            <span>Saved: <strong id="wire-bytes-saved" class="text-emerald">0 B (0%)</strong></span>
+          </div>
+          <pre id="wire-json" class="code-block">{ "messages": [] }</pre>
+        </div>
+      </details>
+
+      <form id="chat-form" class="chat-form">
+        <label for="chat-input" class="sr-only">Message to The Creswell Grand Theatre</label>
+        <textarea
+          id="chat-input"
+          class="chat-input"
+          rows="2"
+          placeholder="Ask about school bookings, wheelchair bays, house seats, or settlement splits… (Enter to send, Shift+Enter for newline)"
+        ></textarea>
+        <div class="composer-actions">
+          <button type="button" id="rerun-btn" class="btn-ghost" disabled title="Re-run the last user turn using the currently selected mode">
+            Re-run in Current Mode
+          </button>
+          <button type="submit" id="send-btn" class="btn-primary">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- RIGHT PANEL: Live Kernel X-Ray (SupervisorTrace)                 -->
+    <!-- ================================================================ -->
+    <section class="panel panel-xray" aria-labelledby="xray-panel-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="xray-panel-title">Live Kernel X-Ray <code class="inline-tag">SupervisorTrace</code></h2>
+          <p class="panel-caption">Boot-pinned Tier-A attention baseline, demand-paged Tier-B mounts &amp; symbolic guardrails</p>
+        </div>
+        <span id="trace-status-pill" class="status-pill status-pill--idle">IDLE</span>
+      </div>
+
+      <!-- 1. Boot & Tier-A KV-Cache Badge Strip -->
+      <div class="kv-strip" aria-label="Tier-A KV-Cache Status">
+        <div class="kv-card">
+          <span class="kv-label">Tier-A Policy Hash</span>
+          <code id="kv-policy-hash" class="kv-value">—</code>
+        </div>
+        <div class="kv-card">
+          <span class="kv-label">Pinned KV Footprint</span>
+          <span id="kv-footprint" class="kv-value">0.67 GB</span>
+        </div>
+        <div class="kv-card">
+          <span class="kv-label">KV-Cache Hit Ratio</span>
+          <span id="kv-hit-ratio" class="kv-value kv-value--emerald">—</span>
+        </div>
+        <div class="kv-card">
+          <span class="kv-label">Active Mode</span>
+          <span id="kv-mode" class="kv-value">microkernel</span>
+        </div>
+      </div>
+
+      <div class="xray-scroll">
+        <!-- 2. Human Escalation Alert Card(s) -->
+        <div id="escalation-section" class="xray-block hidden">
+          <div class="block-head">
+            <h3 class="block-title block-title--alert">Human Escalation Packet(s) — Execution Halted</h3>
+            <span class="chip chip--danger">mutations_executed: false</span>
+          </div>
+          <div id="escalation-list" class="escalation-list"></div>
+        </div>
+
+        <!-- 3. Dynamic Tier-B Mounts & Parsed Intent -->
+        <div class="xray-block">
+          <div class="block-head">
+            <h3 class="block-title">Dynamic Tier-B Cognitive Mounts</h3>
+            <span id="tier-b-count" class="chip chip--violet">0 mounted</span>
+          </div>
+          <div id="tier-b-list" class="pill-list">
+            <span class="muted-note">No production DealMemo paged in yet.</span>
+          </div>
+          <div id="parsed-intent-bar" class="intent-grid hidden"></div>
+        </div>
+
+        <!-- 4. Symbolic Guardrails & Policy Conflicts -->
+        <div class="xray-block">
+          <div class="block-head">
+            <h3 class="block-title">Symbolic Guardrails &amp; Resolved Precedence</h3>
+            <span id="conflict-count" class="chip">0 conflicts</span>
+          </div>
+          <div id="bounds-grid" class="bounds-grid">
+            <span class="muted-note">Run a scenario to inspect resolved symbolic bounds passed to child workers.</span>
+          </div>
+          <div id="conflicts-list" class="conflicts-list"></div>
+        </div>
+
+        <!-- 5. Scoped Ephemeral Child Workers -->
+        <div class="xray-block">
+          <div class="block-head">
+            <h3 class="block-title">Ephemeral Child Workers (Scoped MCP)</h3>
+            <span id="worker-count" class="chip">0 spawned</span>
+          </div>
+          <div id="workers-list" class="workers-list">
+            <span class="muted-note">No operational child workers spawned yet.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Sticky Metrics Footer -->
+      <footer class="metrics-footer" aria-label="Turn Performance Telemetry">
+        <div class="metric-item">
+          <span class="metric-label">Plan</span>
+          <strong id="m-plan-ms">—</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Workers</span>
+          <strong id="m-workers-ms">—</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Synthesis</span>
+          <strong id="m-synth-ms">—</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Total</span>
+          <strong id="m-total-ms">—</strong>
+        </div>
+        <div class="metric-divider" aria-hidden="true"></div>
+        <div class="metric-item">
+          <span class="metric-label">Prompt / Cached / Comp</span>
+          <strong id="m-tokens">—</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Wire Saved vs. Preamble</span>
+          <strong id="m-wire-saved" class="text-emerald">—</strong>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

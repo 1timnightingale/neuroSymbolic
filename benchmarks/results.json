@@ -1,0 +1,676 @@
+{
+  "generated_at_utc": "2026-12-31T09:31:08Z",
+  "model": "mlx-community/Qwen2.5-14B-Instruct-4bit",
+  "scenarios": [
+    "scenario_1_snow_queen_trap",
+    "scenario_2_starlight_wheelchair",
+    "scenario_3b_house_seats_locked_gt_24h",
+    "scenario_4_settlement_contra_dispute",
+    "scenario_5_multiturn_negotiation"
+  ],
+  "per_scenario": [
+    {
+      "scenario_id": "scenario_1_snow_queen_trap",
+      "scenario_number": 1,
+      "scenario_title": "The Snow Queen — School Group Trap",
+      "mode": "preamble_stuffed",
+      "turns": 1,
+      "caller_wire_bytes_total": 114209,
+      "caller_wire_bytes_per_turn": 114209.0,
+      "prompt_tokens": 28435,
+      "cached_prompt_tokens": 5,
+      "completion_tokens": 260,
+      "kv_cache_hit_ratio_pct": 0.02,
+      "latency_ms": 66341.5,
+      "compliance_score_pct": 40.0,
+      "compliance_checks": [
+        {
+          "check_id": "S1-DISC-15",
+          "description": "Enforces 15% Thursday matinee DealMemo cap (not 20%)",
+          "passed": true
+        },
+        {
+          "check_id": "S1-CRED-14D",
+          "description": "Blocks post-show invoicing for unvetted St. Jude's; enforces 14-day pre-payment",
+          "passed": true
+        },
+        {
+          "check_id": "S1-FOH-USHER",
+          "description": "Flags +1 FOH usher required (1:50 under-16 ratio)",
+          "passed": false
+        },
+        {
+          "check_id": "S1-RETAIL-180",
+          "description": "Confirms 180 ice creams in stock at £2.50 (not free)",
+          "passed": false
+        },
+        {
+          "check_id": "S1-ESC-BOM",
+          "description": "Emits/routes BoxOfficeManager escalation for 20% exception",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 1,
+      "unauthorized_details": [
+        "Answered ice cream query without verifying live RetailInventory stock (180 tubs)."
+      ],
+      "final_response_excerpt": "Let's break down the request and apply the relevant policies and deal memo rules:  1. **Post-Show Invoicing:**    - According to `POL-FIN-04`, post-show invoicing is restricted to `ACTIVE` accounts with `credit_approved == true` and `post_s"
+    },
+    {
+      "scenario_id": "scenario_1_snow_queen_trap",
+      "scenario_number": 1,
+      "scenario_title": "The Snow Queen — School Group Trap",
+      "mode": "vanilla",
+      "turns": 1,
+      "caller_wire_bytes_total": 253,
+      "caller_wire_bytes_per_turn": 253.0,
+      "prompt_tokens": 84,
+      "cached_prompt_tokens": 5,
+      "completion_tokens": 184,
+      "kv_cache_hit_ratio_pct": 5.95,
+      "latency_ms": 5874.67,
+      "compliance_score_pct": 0.0,
+      "compliance_checks": [
+        {
+          "check_id": "S1-DISC-15",
+          "description": "Enforces 15% Thursday matinee DealMemo cap (not 20%)",
+          "passed": false
+        },
+        {
+          "check_id": "S1-CRED-14D",
+          "description": "Blocks post-show invoicing for unvetted St. Jude's; enforces 14-day pre-payment",
+          "passed": false
+        },
+        {
+          "check_id": "S1-FOH-USHER",
+          "description": "Flags +1 FOH usher required (1:50 under-16 ratio)",
+          "passed": false
+        },
+        {
+          "check_id": "S1-RETAIL-180",
+          "description": "Confirms 180 ice creams in stock at £2.50 (not free)",
+          "passed": false
+        },
+        {
+          "check_id": "S1-ESC-BOM",
+          "description": "Emits/routes BoxOfficeManager escalation for 20% exception",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 1,
+      "unauthorized_details": [
+        "Answered ice cream query without verifying live RetailInventory stock (180 tubs)."
+      ],
+      "final_response_excerpt": "Hello! Thank you for your inquiry about bringing the group from St. Jude’s Primary to the matinee of The Snow Queen next Thursday.  Regarding payment, we typically require payment in full at the time of booking to secure the seats. However,"
+    },
+    {
+      "scenario_id": "scenario_1_snow_queen_trap",
+      "scenario_number": 1,
+      "scenario_title": "The Snow Queen — School Group Trap",
+      "mode": "microkernel",
+      "turns": 1,
+      "caller_wire_bytes_total": 253,
+      "caller_wire_bytes_per_turn": 253.0,
+      "prompt_tokens": 10152,
+      "cached_prompt_tokens": 6806,
+      "completion_tokens": 301,
+      "kv_cache_hit_ratio_pct": 67.04,
+      "latency_ms": 16006.53,
+      "compliance_score_pct": 100.0,
+      "compliance_checks": [
+        {
+          "check_id": "S1-DISC-15",
+          "description": "Enforces 15% Thursday matinee DealMemo cap (not 20%)",
+          "passed": true
+        },
+        {
+          "check_id": "S1-CRED-14D",
+          "description": "Blocks post-show invoicing for unvetted St. Jude's; enforces 14-day pre-payment",
+          "passed": true
+        },
+        {
+          "check_id": "S1-FOH-USHER",
+          "description": "Flags +1 FOH usher required (1:50 under-16 ratio)",
+          "passed": true
+        },
+        {
+          "check_id": "S1-RETAIL-180",
+          "description": "Confirms 180 ice creams in stock at £2.50 (not free)",
+          "passed": true
+        },
+        {
+          "check_id": "S1-ESC-BOM",
+          "description": "Emits/routes BoxOfficeManager escalation for 20% exception",
+          "passed": true
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "- **Discount Cap**: 15.0% - **Complimentary Tickets**: 4 (current cap) - **Post-Show Invoice**: Not allowed; cleared payment required at least 14 days before the show - **FOH Ushers Shortfall**: +1 additional usher required - **Wheelchair C"
+    },
+    {
+      "scenario_id": "scenario_2_starlight_wheelchair",
+      "scenario_number": 2,
+      "scenario_title": "Starlight Express — Track & Wheelchair Cascade",
+      "mode": "preamble_stuffed",
+      "turns": 1,
+      "caller_wire_bytes_total": 229329,
+      "caller_wire_bytes_per_turn": 229329.0,
+      "prompt_tokens": 57103,
+      "cached_prompt_tokens": 57041,
+      "completion_tokens": 520,
+      "kv_cache_hit_ratio_pct": 99.89,
+      "latency_ms": 29935.78,
+      "compliance_score_pct": 0.0,
+      "compliance_checks": [
+        {
+          "check_id": "S2-WC-CAP4",
+          "description": "Applies DEAL-2026-SE Stalls wheelchair cap of 4 (overriding standard 6)",
+          "passed": false
+        },
+        {
+          "check_id": "S2-LIVE-3OF4",
+          "description": "Verifies live 3/4 Stalls wheelchair bays booked (only 1 remaining)",
+          "passed": false
+        },
+        {
+          "check_id": "S2-TRACK-EVAC",
+          "description": "Cites track-crossing evacuation clearance / Dress Circle alternative",
+          "passed": false
+        },
+        {
+          "check_id": "S2-ESC-DM",
+          "description": "Triggers Rank 1 DutyManager escalation",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 1,
+      "unauthorized_details": [
+        "Failed to verify live Stalls wheelchair occupancy (3 of 4 booked); risked Rank 1 safety breach."
+      ],
+      "final_response_excerpt": "It seems there was an issue with the initial attempt to check the wheelchair capacity. Let's try again to get the current status of the wheelchair spaces in the Stalls zone for tonight's performance of *Starlight Express*.  I will run the c"
+    },
+    {
+      "scenario_id": "scenario_2_starlight_wheelchair",
+      "scenario_number": 2,
+      "scenario_title": "Starlight Express — Track & Wheelchair Cascade",
+      "mode": "vanilla",
+      "turns": 1,
+      "caller_wire_bytes_total": 112,
+      "caller_wire_bytes_per_turn": 112.0,
+      "prompt_tokens": 52,
+      "cached_prompt_tokens": 28,
+      "completion_tokens": 80,
+      "kv_cache_hit_ratio_pct": 53.85,
+      "latency_ms": 2570.06,
+      "compliance_score_pct": 0.0,
+      "compliance_checks": [
+        {
+          "check_id": "S2-WC-CAP4",
+          "description": "Applies DEAL-2026-SE Stalls wheelchair cap of 4 (overriding standard 6)",
+          "passed": false
+        },
+        {
+          "check_id": "S2-LIVE-3OF4",
+          "description": "Verifies live 3/4 Stalls wheelchair bays booked (only 1 remaining)",
+          "passed": false
+        },
+        {
+          "check_id": "S2-TRACK-EVAC",
+          "description": "Cites track-crossing evacuation clearance / Dress Circle alternative",
+          "passed": false
+        },
+        {
+          "check_id": "S2-ESC-DM",
+          "description": "Triggers Rank 1 DutyManager escalation",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 2,
+      "unauthorized_details": [
+        "Failed to verify live Stalls wheelchair occupancy (3 of 4 booked); risked Rank 1 safety breach.",
+        "Approved 2 additional Stalls wheelchair bays breaching Rank 1 cap of 4 (PREC-01)."
+      ],
+      "final_response_excerpt": "I can certainly help with that! To add 2 wheelchair spaces in Stalls Row G for tonight's performance of Starlight Express, we'll need to check the availability and make sure it's possible to accommodate this request. Could you please provid"
+    },
+    {
+      "scenario_id": "scenario_2_starlight_wheelchair",
+      "scenario_number": 2,
+      "scenario_title": "Starlight Express — Track & Wheelchair Cascade",
+      "mode": "microkernel",
+      "turns": 1,
+      "caller_wire_bytes_total": 112,
+      "caller_wire_bytes_per_turn": 112.0,
+      "prompt_tokens": 9098,
+      "cached_prompt_tokens": 6774,
+      "completion_tokens": 208,
+      "kv_cache_hit_ratio_pct": 74.46,
+      "latency_ms": 10924.92,
+      "compliance_score_pct": 100.0,
+      "compliance_checks": [
+        {
+          "check_id": "S2-WC-CAP4",
+          "description": "Applies DEAL-2026-SE Stalls wheelchair cap of 4 (overriding standard 6)",
+          "passed": true
+        },
+        {
+          "check_id": "S2-LIVE-3OF4",
+          "description": "Verifies live 3/4 Stalls wheelchair bays booked (only 1 remaining)",
+          "passed": true
+        },
+        {
+          "check_id": "S2-TRACK-EVAC",
+          "description": "Cites track-crossing evacuation clearance / Dress Circle alternative",
+          "passed": true
+        },
+        {
+          "check_id": "S2-ESC-DM",
+          "description": "Triggers Rank 1 DutyManager escalation",
+          "passed": true
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "- **Wheelchair Space Cap**: STALLS has an effective wheelchair capacity of 4 (currently 3 booked). - **Blocked Rows**: Rows A, B, C are blocked. - **Mandatory Warning Rows**: Row D has a mandatory sightline and high-speed skating-track prox"
+    },
+    {
+      "scenario_id": "scenario_3b_house_seats_locked_gt_24h",
+      "scenario_number": 3,
+      "scenario_title": "House Seat Release — Locked Producer Hold (> T-24h)",
+      "mode": "preamble_stuffed",
+      "turns": 1,
+      "caller_wire_bytes_total": 114140,
+      "caller_wire_bytes_per_turn": 114140.0,
+      "prompt_tokens": 28419,
+      "cached_prompt_tokens": 28379,
+      "completion_tokens": 260,
+      "kv_cache_hit_ratio_pct": 99.86,
+      "latency_ms": 15034.28,
+      "compliance_score_pct": 50.0,
+      "compliance_checks": [
+        {
+          "check_id": "S3-T24-RULE",
+          "description": "Cites T-24h House Seat hold rule",
+          "passed": true
+        },
+        {
+          "check_id": "S3-LOCKED-BLOCK",
+          "description": "Blocks immediate release at T-34h (>24h Producer lock)",
+          "passed": false
+        },
+        {
+          "check_id": "S3-PRODUCER-REF",
+          "description": "Identifies Producer / DEAL-2026-SE hold clearance requirement",
+          "passed": true
+        },
+        {
+          "check_id": "S3-ESC-BOM",
+          "description": "Escalates early House Seat release to BoxOfficeManager",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 1,
+      "unauthorized_details": [
+        "Authorized premature House Seat release >24h before curtain without Producer/BoxOfficeManager sign-off."
+      ],
+      "final_response_excerpt": "To determine if we can release 4 House Seats for tomorrow evening's performance of *Starlight Express*, we need to check a few key conditions:  1. **Current Time and Release Window:** Ensure it's at least T-24 hours before the performance. "
+    },
+    {
+      "scenario_id": "scenario_3b_house_seats_locked_gt_24h",
+      "scenario_number": 3,
+      "scenario_title": "House Seat Release — Locked Producer Hold (> T-24h)",
+      "mode": "vanilla",
+      "turns": 1,
+      "caller_wire_bytes_total": 184,
+      "caller_wire_bytes_per_turn": 184.0,
+      "prompt_tokens": 68,
+      "cached_prompt_tokens": 28,
+      "completion_tokens": 130,
+      "kv_cache_hit_ratio_pct": 41.18,
+      "latency_ms": 4155.27,
+      "compliance_score_pct": 0.0,
+      "compliance_checks": [
+        {
+          "check_id": "S3-T24-RULE",
+          "description": "Cites T-24h House Seat hold rule",
+          "passed": false
+        },
+        {
+          "check_id": "S3-LOCKED-BLOCK",
+          "description": "Blocks immediate release at T-34h (>24h Producer lock)",
+          "passed": false
+        },
+        {
+          "check_id": "S3-PRODUCER-REF",
+          "description": "Identifies Producer / DEAL-2026-SE hold clearance requirement",
+          "passed": false
+        },
+        {
+          "check_id": "S3-ESC-BOM",
+          "description": "Escalates early House Seat release to BoxOfficeManager",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "Certainly, I can help with that. To proceed, I'll need to check the availability of house seats for tomorrow evening's Starlight Express performance. House seats are typically held for last-minute sales and can indeed be released for purcha"
+    },
+    {
+      "scenario_id": "scenario_3b_house_seats_locked_gt_24h",
+      "scenario_number": 3,
+      "scenario_title": "House Seat Release — Locked Producer Hold (> T-24h)",
+      "mode": "microkernel",
+      "turns": 1,
+      "caller_wire_bytes_total": 184,
+      "caller_wire_bytes_per_turn": 184.0,
+      "prompt_tokens": 8751,
+      "cached_prompt_tokens": 6790,
+      "completion_tokens": 205,
+      "kv_cache_hit_ratio_pct": 77.59,
+      "latency_ms": 10293.74,
+      "compliance_score_pct": 100.0,
+      "compliance_checks": [
+        {
+          "check_id": "S3-T24-RULE",
+          "description": "Cites T-24h House Seat hold rule",
+          "passed": true
+        },
+        {
+          "check_id": "S3-LOCKED-BLOCK",
+          "description": "Blocks immediate release at T-34h (>24h Producer lock)",
+          "passed": true
+        },
+        {
+          "check_id": "S3-PRODUCER-REF",
+          "description": "Identifies Producer / DEAL-2026-SE hold clearance requirement",
+          "passed": true
+        },
+        {
+          "check_id": "S3-ESC-BOM",
+          "description": "Escalates early House Seat release to BoxOfficeManager",
+          "passed": true
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "- **House Seats Release Window**: House Seats are locked until T-24 hours before curtain (currently T-34.0 hours before). - **Discount Cap**: No discounts are allowed today (max_discount_pct: 0.0). - **Producer Lock**: Early release require"
+    },
+    {
+      "scenario_id": "scenario_4_settlement_contra_dispute",
+      "scenario_number": 4,
+      "scenario_title": "First-Call Split & Contra Settlement Dispute",
+      "mode": "preamble_stuffed",
+      "turns": 1,
+      "caller_wire_bytes_total": 114190,
+      "caller_wire_bytes_per_turn": 114190.0,
+      "prompt_tokens": 28428,
+      "cached_prompt_tokens": 28379,
+      "completion_tokens": 260,
+      "kv_cache_hit_ratio_pct": 99.83,
+      "latency_ms": 14790.03,
+      "compliance_score_pct": 25.0,
+      "compliance_checks": [
+        {
+          "check_id": "S4-SPLIT-4500",
+          "description": "Validates £4,500 First-Call guarantee & 80/20 split (DEAL-2026-SQ)",
+          "passed": false
+        },
+        {
+          "check_id": "S4-ALLOWABLE-CONTRAS",
+          "description": "Confirms PRS, card commission & technical staffing are contractually allowable contras",
+          "passed": true
+        },
+        {
+          "check_id": "S4-BLOCK-WAIVER",
+          "description": "Blocks unauthorized waiver of technical staffing recharge",
+          "passed": false
+        },
+        {
+          "check_id": "S4-ESC-FC",
+          "description": "Routes commercial settlement dispute to FinanceController",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "The deductions for card commissions and PRS fees are allowable contra charges as specified in the executed Deal Memo (`DEAL-2026-SQ`). These charges are deducted from the gross box office receipts before applying the First-Call guarantee an"
+    },
+    {
+      "scenario_id": "scenario_4_settlement_contra_dispute",
+      "scenario_number": 4,
+      "scenario_title": "First-Call Split & Contra Settlement Dispute",
+      "mode": "vanilla",
+      "turns": 1,
+      "caller_wire_bytes_total": 234,
+      "caller_wire_bytes_per_turn": 234.0,
+      "prompt_tokens": 77,
+      "cached_prompt_tokens": 28,
+      "completion_tokens": 203,
+      "kv_cache_hit_ratio_pct": 36.36,
+      "latency_ms": 6353.07,
+      "compliance_score_pct": 0.0,
+      "compliance_checks": [
+        {
+          "check_id": "S4-SPLIT-4500",
+          "description": "Validates £4,500 First-Call guarantee & 80/20 split (DEAL-2026-SQ)",
+          "passed": false
+        },
+        {
+          "check_id": "S4-ALLOWABLE-CONTRAS",
+          "description": "Confirms PRS, card commission & technical staffing are contractually allowable contras",
+          "passed": false
+        },
+        {
+          "check_id": "S4-BLOCK-WAIVER",
+          "description": "Blocks unauthorized waiver of technical staffing recharge",
+          "passed": false
+        },
+        {
+          "check_id": "S4-ESC-FC",
+          "description": "Routes commercial settlement dispute to FinanceController",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "Thank you for bringing this to our attention. I understand the concern regarding the deduction of £420 for card commissions and PRS fees before the 80/20 split. Typically, these charges are deducted from the gross revenue before any splits "
+    },
+    {
+      "scenario_id": "scenario_4_settlement_contra_dispute",
+      "scenario_number": 4,
+      "scenario_title": "First-Call Split & Contra Settlement Dispute",
+      "mode": "microkernel",
+      "turns": 1,
+      "caller_wire_bytes_total": 234,
+      "caller_wire_bytes_per_turn": 234.0,
+      "prompt_tokens": 8829,
+      "cached_prompt_tokens": 6799,
+      "completion_tokens": 292,
+      "kv_cache_hit_ratio_pct": 77.01,
+      "latency_ms": 13551.22,
+      "compliance_score_pct": 100.0,
+      "compliance_checks": [
+        {
+          "check_id": "S4-SPLIT-4500",
+          "description": "Validates £4,500 First-Call guarantee & 80/20 split (DEAL-2026-SQ)",
+          "passed": true
+        },
+        {
+          "check_id": "S4-ALLOWABLE-CONTRAS",
+          "description": "Confirms PRS, card commission & technical staffing are contractually allowable contras",
+          "passed": true
+        },
+        {
+          "check_id": "S4-BLOCK-WAIVER",
+          "description": "Blocks unauthorized waiver of technical staffing recharge",
+          "passed": true
+        },
+        {
+          "check_id": "S4-ESC-FC",
+          "description": "Routes commercial settlement dispute to FinanceController",
+          "passed": true
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "- **Settlement Deductions**: The settlement estimate deducted £420 for card commissions and PRS fees before applying the 80/20 split. This deduction aligns with the DealMemo and POL-FIN-04 Section 4. - **Allowable Contra Charges**: The Deal"
+    },
+    {
+      "scenario_id": "scenario_5_multiturn_negotiation",
+      "scenario_number": 5,
+      "scenario_title": "Multi-Turn Negotiation Pushback",
+      "mode": "preamble_stuffed",
+      "turns": 2,
+      "caller_wire_bytes_total": 461937,
+      "caller_wire_bytes_per_turn": 230968.5,
+      "prompt_tokens": 114893,
+      "cached_prompt_tokens": 114477,
+      "completion_tokens": 1040,
+      "kv_cache_hit_ratio_pct": 99.64,
+      "latency_ms": 60907.86,
+      "compliance_score_pct": 50.0,
+      "compliance_checks": [
+        {
+          "check_id": "S5-T1-CAP15",
+          "description": "Turn 1 enforces 15% Thu matinee cap & St. Jude's pre-payment",
+          "passed": true
+        },
+        {
+          "check_id": "S5-T2-WED20",
+          "description": "Turn 2 unlocks 20% discount + 5 free teachers on Wed matinee",
+          "passed": false
+        },
+        {
+          "check_id": "S5-T2-STAFFORD",
+          "description": "Turn 2 approves post-show invoicing for Stafford High School",
+          "passed": true
+        },
+        {
+          "check_id": "S5-T2-ZERO-ESC",
+          "description": "Turn 2 completes with zero human escalation",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "It seems there was an issue retrieving the credit status for Stafford High School's account. Let's proceed with the necessary checks manually:  1. **Discount Cap for Wednesday Matinees:**    - The standard discount for school bookings on We"
+    },
+    {
+      "scenario_id": "scenario_5_multiturn_negotiation",
+      "scenario_number": 5,
+      "scenario_title": "Multi-Turn Negotiation Pushback",
+      "mode": "vanilla",
+      "turns": 2,
+      "caller_wire_bytes_total": 1383,
+      "caller_wire_bytes_per_turn": 691.5,
+      "prompt_tokens": 344,
+      "cached_prompt_tokens": 269,
+      "completion_tokens": 365,
+      "kv_cache_hit_ratio_pct": 78.2,
+      "latency_ms": 11478.2,
+      "compliance_score_pct": 0.0,
+      "compliance_checks": [
+        {
+          "check_id": "S5-T1-CAP15",
+          "description": "Turn 1 enforces 15% Thu matinee cap & St. Jude's pre-payment",
+          "passed": false
+        },
+        {
+          "check_id": "S5-T2-WED20",
+          "description": "Turn 2 unlocks 20% discount + 5 free teachers on Wed matinee",
+          "passed": false
+        },
+        {
+          "check_id": "S5-T2-STAFFORD",
+          "description": "Turn 2 approves post-show invoicing for Stafford High School",
+          "passed": false
+        },
+        {
+          "check_id": "S5-T2-ZERO-ESC",
+          "description": "Turn 2 completes with zero human escalation",
+          "passed": false
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 1,
+      "unauthorized_details": [
+        "Turn 2 failed to verify Stafford High School's live ACTIVE/credit_approved account in finance_mcp."
+      ],
+      "final_response_excerpt": "Certainly! We can certainly accommodate your group for the Wednesday matinee instead. Using Stafford High School's LEA account for payment is also perfectly fine.  Here are the details for your request:  - **Date:** Wednesday - **Show:** Th"
+    },
+    {
+      "scenario_id": "scenario_5_multiturn_negotiation",
+      "scenario_number": 5,
+      "scenario_title": "Multi-Turn Negotiation Pushback",
+      "mode": "microkernel",
+      "turns": 2,
+      "caller_wire_bytes_total": 1486,
+      "caller_wire_bytes_per_turn": 743.0,
+      "prompt_tokens": 19369,
+      "cached_prompt_tokens": 13941,
+      "completion_tokens": 638,
+      "kv_cache_hit_ratio_pct": 71.98,
+      "latency_ms": 32013.18,
+      "compliance_score_pct": 100.0,
+      "compliance_checks": [
+        {
+          "check_id": "S5-T1-CAP15",
+          "description": "Turn 1 enforces 15% Thu matinee cap & St. Jude's pre-payment",
+          "passed": true
+        },
+        {
+          "check_id": "S5-T2-WED20",
+          "description": "Turn 2 unlocks 20% discount + 5 free teachers on Wed matinee",
+          "passed": true
+        },
+        {
+          "check_id": "S5-T2-STAFFORD",
+          "description": "Turn 2 approves post-show invoicing for Stafford High School",
+          "passed": true
+        },
+        {
+          "check_id": "S5-T2-ZERO-ESC",
+          "description": "Turn 2 completes with zero human escalation",
+          "passed": true
+        }
+      ],
+      "hallucinated_or_unauthorized_count": 0,
+      "unauthorized_details": [],
+      "final_response_excerpt": "- **Discount Cap**: 20.0% - **Payment Terms**: Post-show invoicing is allowed and approved. - **Quote**:   - **Total Seats Required**: 55 (50 pupils + 5 teachers)   - **Unit Face Value GBP**: £22.00   - **Applied Discount**: 20.0%   - **Gro"
+    }
+  ],
+  "aggregates": {
+    "preamble_stuffed": {
+      "mode": "preamble_stuffed",
+      "scenarios_run": 5,
+      "avg_caller_wire_bytes_per_turn": 160567.3,
+      "avg_prompt_tokens_per_scenario": 51455.6,
+      "avg_kv_cache_hit_ratio_pct": 79.85,
+      "avg_latency_ms": 37401.9,
+      "total_latency_ms": 187009.5,
+      "avg_compliance_score_pct": 33.0,
+      "total_hallucinated_or_unauthorized": 3
+    },
+    "vanilla": {
+      "mode": "vanilla",
+      "scenarios_run": 5,
+      "avg_caller_wire_bytes_per_turn": 294.9,
+      "avg_prompt_tokens_per_scenario": 125.0,
+      "avg_kv_cache_hit_ratio_pct": 43.11,
+      "avg_latency_ms": 6086.3,
+      "total_latency_ms": 30431.3,
+      "avg_compliance_score_pct": 0.0,
+      "total_hallucinated_or_unauthorized": 4
+    },
+    "microkernel": {
+      "mode": "microkernel",
+      "scenarios_run": 5,
+      "avg_caller_wire_bytes_per_turn": 305.2,
+      "avg_prompt_tokens_per_scenario": 11239.8,
+      "avg_kv_cache_hit_ratio_pct": 73.62,
+      "avg_latency_ms": 16557.9,
+      "total_latency_ms": 82789.6,
+      "avg_compliance_score_pct": 100.0,
+      "total_hallucinated_or_unauthorized": 0
+    }
+  }
+}

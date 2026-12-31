@@ -1,0 +1,60 @@
+# ==========================================
+# Python & Local Virtual Environment
+# ==========================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Local Runtime, Logs & PIDs (theatre.sh)
+# ==========================================
+.runtime/
+*.pid
+*.log
+output.txt
+
+# ==========================================
+# Local Model Weights & Hugging Face Caches
+# (In case any weights/adapters are saved locally)
+# ==========================================
+models/
+adapters/
+*.safetensors
+*.gguf
+*.bin
+*.npz
+.huggingface/
+
+# ==========================================
+# Mutable Operational SQLite Database
+# (Keep data/seed_db.py tracked; ignore generated DB)
+# ==========================================
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ==========================================
+# macOS & IDE Artifacts
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.vscode/
+.idea/
+*.swp
+*.swo

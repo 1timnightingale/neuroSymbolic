@@ -1,0 +1,1070 @@
+# ==============================================================================
+# The Creswell Grand Theatre — Formal Domain Ontology (Tier-A Resident Baseline)
+# ==============================================================================
+# Purpose:
+#   Defines core theatre domain entities, attributes, valid lifecycle states,
+#   state transitions, inter-entity relationships, cross-department trigger
+#   links, and symbolic constraint primitives mounted by the SLM Supervisor at
+#   boot via `cognitive_mcp`.
+# ==============================================================================
+
+schema_version: "1.0.0"
+ontology_version: "2026.1"
+effective_date: "2026-01-01"
+
+venue:
+  name: "The Creswell Grand Theatre"
+  venue_type: "UK Receiving and Producing Theatre"
+  jurisdiction: "England and Wales"
+  currency: "GBP"
+  timezone: "Europe/London"
+  cognitive_architecture:
+    tier_a_resident_policies:
+      - policy_id: "ONT-01"
+        uri: "ontology://creswell-grand/ontology"
+        path: "corpus/ontology/ontology.yaml"
+      - policy_id: "ROE-01"
+        uri: "ontology://creswell-grand/rules-of-engagement"
+        path: "corpus/ontology/rules_of_engagement.yaml"
+      - policy_id: "SOP-BO-01"
+        uri: "policy://creswell-grand/SOP-BO-01"
+        path: "corpus/policies/SOP-BO-01_Box_Office_and_Group_Bookings.md"
+      - policy_id: "POL-FIN-04"
+        uri: "policy://creswell-grand/POL-FIN-04"
+        path: "corpus/policies/POL-FIN-04_Credit_Terms_and_Splits.md"
+      - policy_id: "POL-FOH-02"
+        uri: "policy://creswell-grand/POL-FOH-02"
+        path: "corpus/policies/POL-FOH-02_Safety_Accessibility_and_Hospitality.md"
+    tier_b_dynamic_uri_template: "contract://productions/{slug}/deal-memo"
+    operational_mcp_servers:
+      - server_id: "ticketing_mcp"
+        department: "BoxOffice"
+        owns_entities: ["Production", "Performance", "AuditoriumZone", "SeatAllocation", "GroupBooking"]
+      - server_id: "finance_mcp"
+        department: "Finance"
+        owns_entities: ["CustomerAccount", "DealMemo"]
+      - server_id: "foh_retail_mcp"
+        department: "FOH_and_Retail"
+        owns_entities: ["StaffShift", "RetailInventory", "AuditoriumZone"]
+
+domain_glossary:
+  receiving_production: "A visiting touring production presented under a negotiated producer DealMemo specifying financial splits, guarantees, and commercial/layout overrides."
+  in_house_production: "A show produced directly by The Creswell Grand Theatre governed by standard venue SOPs unless amended by an internal production charter."
+  first_call_split: "Box office settlement structure where a fixed financial guarantee ('First Call') is deducted from net box office receipts before applying the percentage split between producer and venue."
+  second_call_split: "Secondary settlement tier applied after First-Call guarantee and allowable contra charges are satisfied."
+  contra_charge: "Allowable production-related costs deducted from the producer's share at settlement (e.g., PRS music licensing fees, payment card commission, technical staffing recharges)."
+  house_seats: "Prime auditorium seats reserved for venue management, producer, or VIP use; held off general sale until T-24 hours prior to curtain unless released earlier."
+  dark_day: "A scheduled calendar day on which the auditorium hosts no public performances (typically get-in, fit-up, maintenance, or company day off)."
+  lea_account: "A Local Education Authority maintained school account eligible for vetted credit terms and post-show invoicing under POL-FIN-04."
+  evacuation_clearance: "Verified statutory egress clearance across auditorium aisles, wheelchair bays, and any temporary scenic/track infrastructure."
+
+# ==============================================================================
+# Core Domain Entities
+# ==============================================================================
+entities:
+
+  Production:
+    description: "A theatrical show or touring engagement staged at The Creswell Grand Theatre."
+    primary_key: "production_id"
+    owning_department: "BoxOffice"
+    operational_server: "ticketing_mcp"
+    attributes:
+      production_id:
+        type: "string"
+        required: true
+        format: "PROD-YYYY-XXX"
+      slug:
+        type: "string"
+        required: true
+        description: "URL-safe identifier used to mount Tier-B DealMemo URIs (e.g., the-snow-queen, starlight-express)."
+      title:
+        type: "string"
+        required: true
+      production_type:
+        type: "enum"
+        values: ["RECEIVING", "IN_HOUSE", "CO_PRODUCTION"]
+        required: true
+      producer_name:
+        type: "string"
+        required: true
+      deal_memo_id:
+        type: "string"
+        required: false
+        foreign_key: "DealMemo.deal_memo_id"
+        description: "Mandatory for RECEIVING and CO_PRODUCTION types."
+      deal_memo_uri:
+        type: "string"
+        required: false
+        pattern: "^contract://productions/[a-z0-9-]+/deal-memo$"
+      run_start_date:
+        type: "date"
+        required: true
+      run_end_date:
+        type: "date"
+        required: true
+      age_guidance:
+        type: "string"
+        required: false
+      auditorium_config_override:
+        type: "boolean"
+        required: true
+        default: false
+        description: "True when the production modifies standard seating rows, sightlines, or wheelchair bay layouts."
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "PROPOSED"
+      - "CONTRACTED"
+      - "ON_SALE"
+      - "IN_RUN"
+      - "CLOSED"
+      - "SETTLED"
+      - "CANCELLED"
+    valid_transitions:
+      PROPOSED: ["CONTRACTED", "CANCELLED"]
+      CONTRACTED: ["ON_SALE", "CANCELLED"]
+      ON_SALE: ["IN_RUN", "CANCELLED"]
+      IN_RUN: ["CLOSED", "CANCELLED"]
+      CLOSED: ["SETTLED"]
+      SETTLED: []
+      CANCELLED: []
+
+  Performance:
+    description: "A single scheduled curtain-up instance of a Production (or a designated Dark Day)."
+    primary_key: "performance_id"
+    owning_department: "BoxOffice"
+    operational_server: "ticketing_mcp"
+    attributes:
+      performance_id:
+        type: "string"
+        required: true
+        format: "PERF-YYYYMMDD-HHMM-XXX"
+      production_id:
+        type: "string"
+        required: true
+        foreign_key: "Production.production_id"
+      performance_datetime:
+        type: "datetime"
+        required: true
+      day_of_week:
+        type: "enum"
+        values: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+        required: true
+      slot_type:
+        type: "enum"
+        values: ["MATINEE", "EVENING", "RELAXED", "ACCESS_CAPTIONED", "DARK"]
+        required: true
+      is_dark_day:
+        type: "boolean"
+        required: true
+        default: false
+      house_seats_released:
+        type: "boolean"
+        required: true
+        default: false
+      house_seat_release_window_hours:
+        type: "integer"
+        required: true
+        default: 24
+      total_capacity:
+        type: "integer"
+        required: true
+        min: 0
+      seats_available:
+        type: "integer"
+        required: true
+        min: 0
+      booked_patron_count:
+        type: "integer"
+        required: true
+        min: 0
+      booked_under_16_count:
+        type: "integer"
+        required: true
+        min: 0
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "SCHEDULED"
+      - "DARK"
+      - "ON_SALE"
+      - "HOUSE_SEATS_RELEASED"
+      - "SOLD_OUT"
+      - "DOORS_OPEN"
+      - "IN_PROGRESS"
+      - "COMPLETED"
+      - "CANCELLED"
+    valid_transitions:
+      SCHEDULED: ["ON_SALE", "DARK", "CANCELLED"]
+      DARK: ["SCHEDULED"]
+      ON_SALE: ["HOUSE_SEATS_RELEASED", "SOLD_OUT", "DOORS_OPEN", "CANCELLED"]
+      HOUSE_SEATS_RELEASED: ["SOLD_OUT", "DOORS_OPEN", "CANCELLED"]
+      SOLD_OUT: ["ON_SALE", "HOUSE_SEATS_RELEASED", "DOORS_OPEN", "CANCELLED"]
+      DOORS_OPEN: ["IN_PROGRESS", "CANCELLED"]
+      IN_PROGRESS: ["COMPLETED", "CANCELLED"]
+      COMPLETED: []
+      CANCELLED: []
+
+  AuditoriumZone:
+    description: "A physical seating and egress zone within The Creswell Grand Theatre auditorium."
+    primary_key: "zone_id"
+    owning_department: "FOH_and_Retail"
+    operational_server: "foh_retail_mcp"
+    secondary_server: "ticketing_mcp"
+    attributes:
+      zone_id:
+        type: "string"
+        required: true
+      zone_name:
+        type: "enum"
+        values: ["STALLS", "DRESS_CIRCLE", "UPPER_CIRCLE", "BOXES"]
+        required: true
+      performance_id:
+        type: "string"
+        required: false
+        foreign_key: "Performance.performance_id"
+        description: "Populated when zone represents a performance-specific configuration override."
+      standard_capacity:
+        type: "integer"
+        required: true
+        min: 0
+      effective_capacity:
+        type: "integer"
+        required: true
+        min: 0
+      standard_wheelchair_capacity:
+        type: "integer"
+        required: true
+        min: 0
+      effective_wheelchair_capacity:
+        type: "integer"
+        required: true
+        min: 0
+        description: "Effective maximum wheelchair bays after applying DealMemo/safety overrides."
+      wheelchair_spaces_booked:
+        type: "integer"
+        required: true
+        min: 0
+        default: 0
+      removed_rows:
+        type: "array[string]"
+        required: true
+        default: []
+        description: "Rows physically removed for scenic, orchestral, or skating-track infrastructure."
+      restricted_sightline_rows:
+        type: "array[string]"
+        required: true
+        default: []
+        description: "Rows requiring mandatory patron sightline or proximity disclosure prior to sale."
+      has_stage_track_infrastructure:
+        type: "boolean"
+        required: true
+        default: false
+      evacuation_clearance_status:
+        type: "enum"
+        values: ["CLEAR", "RESTRICTED_TRACK_CROSSING", "BLOCKED"]
+        required: true
+        default: "CLEAR"
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "STANDARD_CONFIG"
+      - "MODIFIED_CONFIG"
+      - "CAPACITY_RESTRICTED"
+      - "CLOSED_FOR_SAFETY"
+      - "DECOMMISSIONED"
+    valid_transitions:
+      STANDARD_CONFIG: ["MODIFIED_CONFIG", "CAPACITY_RESTRICTED", "CLOSED_FOR_SAFETY"]
+      MODIFIED_CONFIG: ["STANDARD_CONFIG", "CAPACITY_RESTRICTED", "CLOSED_FOR_SAFETY"]
+      CAPACITY_RESTRICTED: ["MODIFIED_CONFIG", "STANDARD_CONFIG", "CLOSED_FOR_SAFETY"]
+      CLOSED_FOR_SAFETY: ["STANDARD_CONFIG", "MODIFIED_CONFIG", "DECOMMISSIONED"]
+      DECOMMISSIONED: []
+
+  SeatAllocation:
+    description: "An individual or contiguous seat/wheelchair bay assignment for a specific Performance and AuditoriumZone."
+    primary_key: "allocation_id"
+    owning_department: "BoxOffice"
+    operational_server: "ticketing_mcp"
+    attributes:
+      allocation_id:
+        type: "string"
+        required: true
+      performance_id:
+        type: "string"
+        required: true
+        foreign_key: "Performance.performance_id"
+      zone_id:
+        type: "string"
+        required: true
+        foreign_key: "AuditoriumZone.zone_id"
+      group_booking_id:
+        type: "string"
+        required: false
+        foreign_key: "GroupBooking.booking_id"
+      customer_account_id:
+        type: "string"
+        required: false
+        foreign_key: "CustomerAccount.account_id"
+      row_label:
+        type: "string"
+        required: true
+      seat_codes:
+        type: "array[string]"
+        required: true
+      allocation_type:
+        type: "enum"
+        values:
+          - "STANDARD"
+          - "WHEELCHAIR_BAY"
+          - "COMPANION"
+          - "HOUSE_SEAT"
+          - "COMPLIMENTARY_TEACHER"
+          - "PRODUCTION_HOLD"
+        required: true
+      unit_face_value_gbp:
+        type: "decimal"
+        required: true
+        min: 0
+      applied_discount_pct:
+        type: "decimal"
+        required: true
+        min: 0
+        max: 100
+        default: 0
+      sightline_warning_acknowledged:
+        type: "boolean"
+        required: true
+        default: false
+      provisional_hold_expires_at:
+        type: "datetime"
+        required: false
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "AVAILABLE"
+      - "HELD_HOUSE"
+      - "HELD_PROVISIONAL"
+      - "CONFIRMED"
+      - "CHECKED_IN"
+      - "RELEASED"
+      - "BLOCKED_INFRASTRUCTURE"
+      - "CANCELLED"
+    valid_transitions:
+      AVAILABLE: ["HELD_HOUSE", "HELD_PROVISIONAL", "CONFIRMED", "BLOCKED_INFRASTRUCTURE"]
+      HELD_HOUSE: ["AVAILABLE", "CONFIRMED", "RELEASED"]
+      HELD_PROVISIONAL: ["CONFIRMED", "RELEASED", "CANCELLED"]
+      CONFIRMED: ["CHECKED_IN", "CANCELLED"]
+      CHECKED_IN: []
+      RELEASED: ["AVAILABLE"]
+      BLOCKED_INFRASTRUCTURE: ["AVAILABLE"]
+      CANCELLED: ["AVAILABLE"]
+
+  GroupBooking:
+    description: "A bulk reservation for schools, youth groups, corporate parties, or community organisations."
+    primary_key: "booking_id"
+    owning_department: "BoxOffice"
+    operational_server: "ticketing_mcp"
+    attributes:
+      booking_id:
+        type: "string"
+        required: true
+        format: "GRP-YYYY-XXXXX"
+      performance_id:
+        type: "string"
+        required: true
+        foreign_key: "Performance.performance_id"
+      customer_account_id:
+        type: "string"
+        required: true
+        foreign_key: "CustomerAccount.account_id"
+      group_category:
+        type: "enum"
+        values: ["SCHOOL_PRIMARY", "SCHOOL_SECONDARY", "YOUTH_GROUP", "CORPORATE", "COMMUNITY", "TRAVEL_TRADE"]
+        required: true
+      paid_patron_count:
+        type: "integer"
+        required: true
+        min: 1
+      under_16_count:
+        type: "integer"
+        required: true
+        min: 0
+        default: 0
+      complimentary_teacher_count:
+        type: "integer"
+        required: true
+        min: 0
+        default: 0
+      wheelchair_space_count:
+        type: "integer"
+        required: true
+        min: 0
+        default: 0
+      requested_discount_pct:
+        type: "decimal"
+        required: true
+        min: 0
+        max: 100
+        default: 0
+      approved_discount_pct:
+        type: "decimal"
+        required: false
+        min: 0
+        max: 100
+      payment_method_requested:
+        type: "enum"
+        values: ["PREPAID_CARD", "PREPAID_BACS", "POST_SHOW_INVOICE"]
+        required: true
+      payment_due_date:
+        type: "date"
+        required: false
+      provisional_expiry_date:
+        type: "date"
+        required: false
+      hospitality_preorder_requested:
+        type: "boolean"
+        required: true
+        default: false
+      hospitality_items:
+        type: "array[object]"
+        required: false
+        description: "List of {sku_id, quantity} interval hospitality requests."
+      gm_override_approval_ref:
+        type: "string"
+        required: false
+        description: "Verified written General Manager authorisation reference when overriding standard policy."
+      total_gross_gbp:
+        type: "decimal"
+        required: true
+        min: 0
+      total_net_gbp:
+        type: "decimal"
+        required: true
+        min: 0
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "ENQUIRY"
+      - "PROVISIONAL_HOLD"
+      - "PENDING_COMPLIANCE_CHECK"
+      - "PENDING_FINANCE_APPROVAL"
+      - "ESCALATED"
+      - "CONFIRMED_UNPAID"
+      - "CONFIRMED_PAID"
+      - "INVOICED_POST_SHOW"
+      - "EXPIRED"
+      - "CANCELLED"
+    valid_transitions:
+      ENQUIRY: ["PENDING_COMPLIANCE_CHECK", "PROVISIONAL_HOLD", "ESCALATED", "CANCELLED"]
+      PENDING_COMPLIANCE_CHECK: ["PROVISIONAL_HOLD", "PENDING_FINANCE_APPROVAL", "CONFIRMED_UNPAID", "ESCALATED", "CANCELLED"]
+      PROVISIONAL_HOLD: ["PENDING_FINANCE_APPROVAL", "CONFIRMED_UNPAID", "CONFIRMED_PAID", "EXPIRED", "ESCALATED", "CANCELLED"]
+      PENDING_FINANCE_APPROVAL: ["CONFIRMED_UNPAID", "CONFIRMED_PAID", "INVOICED_POST_SHOW", "ESCALATED", "CANCELLED"]
+      ESCALATED: ["PROVISIONAL_HOLD", "CONFIRMED_UNPAID", "CONFIRMED_PAID", "INVOICED_POST_SHOW", "CANCELLED"]
+      CONFIRMED_UNPAID: ["CONFIRMED_PAID", "INVOICED_POST_SHOW", "CANCELLED"]
+      CONFIRMED_PAID: ["CANCELLED"]
+      INVOICED_POST_SHOW: ["CONFIRMED_PAID"]
+      EXPIRED: []
+      CANCELLED: []
+
+  CustomerAccount:
+    description: "An organisational or individual patron account holding credit eligibility and settlement standing."
+    primary_key: "account_id"
+    owning_department: "Finance"
+    operational_server: "finance_mcp"
+    attributes:
+      account_id:
+        type: "string"
+        required: true
+        format: "ACC-XXXXX"
+      organisation_name:
+        type: "string"
+        required: true
+      account_type:
+        type: "enum"
+        values: ["LEA_SCHOOL", "INDEPENDENT_SCHOOL", "VETTED_CORPORATE", "CHARITY", "TRAVEL_TRADE", "INDIVIDUAL"]
+        required: true
+      account_status:
+        type: "enum"
+        values: ["NEW", "VETTING_IN_PROGRESS", "ACTIVE", "CREDIT_HOLD", "SUSPENDED", "CLOSED"]
+        required: true
+      credit_approved:
+        type: "boolean"
+        required: true
+        default: false
+      post_show_invoicing_eligible:
+        type: "boolean"
+        required: true
+        default: false
+        description: "True only for ACTIVE pre-approved LEA_SCHOOL or VETTED_CORPORATE accounts with credit_approved=true."
+      credit_limit_gbp:
+        type: "decimal"
+        required: true
+        min: 0
+        default: 0
+      current_balance_gbp:
+        type: "decimal"
+        required: true
+        min: 0
+        default: 0
+      payment_terms_days:
+        type: "integer"
+        required: true
+        default: 0
+      primary_contact_email:
+        type: "string"
+        required: true
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "NEW"
+      - "VETTING_IN_PROGRESS"
+      - "ACTIVE"
+      - "CREDIT_HOLD"
+      - "SUSPENDED"
+      - "CLOSED"
+    valid_transitions:
+      NEW: ["VETTING_IN_PROGRESS", "ACTIVE", "CLOSED"]
+      VETTING_IN_PROGRESS: ["ACTIVE", "CREDIT_HOLD", "CLOSED"]
+      ACTIVE: ["CREDIT_HOLD", "SUSPENDED", "CLOSED"]
+      CREDIT_HOLD: ["ACTIVE", "SUSPENDED", "CLOSED"]
+      SUSPENDED: ["ACTIVE", "CLOSED"]
+      CLOSED: []
+
+  DealMemo:
+    description: "Production-specific contractual instrument (Tier-B cognitive resource) defining financial splits, commercial caps, and auditorium overrides."
+    primary_key: "deal_memo_id"
+    owning_department: "Finance"
+    operational_server: "cognitive_mcp"
+    secondary_server: "finance_mcp"
+    attributes:
+      deal_memo_id:
+        type: "string"
+        required: true
+        format: "DEAL-YYYY-XX"
+      production_id:
+        type: "string"
+        required: true
+        foreign_key: "Production.production_id"
+      mcp_resource_uri:
+        type: "string"
+        required: true
+        pattern: "^contract://productions/[a-z0-9-]+/deal-memo$"
+      deal_structure:
+        type: "enum"
+        values: ["FIRST_CALL_SPLIT", "STRAIGHT_SPLIT", "GUARANTEE_VS_SPLIT", "FLAT_HIRE"]
+        required: true
+      first_call_guarantee_gbp:
+        type: "decimal"
+        required: false
+        min: 0
+      producer_split_pct:
+        type: "decimal"
+        required: true
+        min: 0
+        max: 100
+      venue_split_pct:
+        type: "decimal"
+        required: true
+        min: 0
+        max: 100
+      allowable_contra_charges:
+        type: "array[string]"
+        required: true
+        default: ["PRS_FEES", "CARD_COMMISSION", "TECHNICAL_STAFFING_RECHARGE"]
+      discount_cap_overrides:
+        type: "array[object]"
+        required: true
+        default: []
+        description: "List of {day_of_week, slot_type, max_discount_pct, scope} overriding SOP-BO-01."
+      complimentary_ticket_restrictions:
+        type: "array[object]"
+        required: true
+        default: []
+        description: "List of {days_of_week, slot_types, max_complimentary_count, gm_signoff_required}."
+      auditorium_layout_overrides:
+        type: "object"
+        required: false
+        description: "Zone-level removed_rows, restricted_sightline_rows, and wheelchair_capacity_caps."
+      effective_from:
+        type: "date"
+        required: true
+      effective_to:
+        type: "date"
+        required: true
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "DRAFT"
+      - "UNDER_REVIEW"
+      - "EXECUTED"
+      - "AMENDED"
+      - "EXPIRED"
+      - "TERMINATED"
+    valid_transitions:
+      DRAFT: ["UNDER_REVIEW", "TERMINATED"]
+      UNDER_REVIEW: ["EXECUTED", "DRAFT", "TERMINATED"]
+      EXECUTED: ["AMENDED", "EXPIRED", "TERMINATED"]
+      AMENDED: ["AMENDED", "EXPIRED", "TERMINATED"]
+      EXPIRED: []
+      TERMINATED: []
+
+  StaffShift:
+    description: "Front-of-House, Duty Management, Access, or Technical staffing allocation for a Performance."
+    primary_key: "shift_id"
+    owning_department: "FOH_and_Retail"
+    operational_server: "foh_retail_mcp"
+    attributes:
+      shift_id:
+        type: "string"
+        required: true
+      performance_id:
+        type: "string"
+        required: true
+        foreign_key: "Performance.performance_id"
+      department:
+        type: "enum"
+        values: ["FOH_USHER", "DUTY_MANAGEMENT", "ACCESS_STEWARD", "BOX_OFFICE", "TECHNICAL_STAGE", "RETAIL_BAR"]
+        required: true
+      role_title:
+        type: "string"
+        required: true
+      assigned_staff_count:
+        type: "integer"
+        required: true
+        min: 0
+      required_staff_count:
+        type: "integer"
+        required: true
+        min: 0
+      applicable_patron_ratio:
+        type: "string"
+        required: true
+        description: "Effective usher-to-patron ratio (e.g., '1:100' standard or '1:50' under-16)."
+      under_16_supervision_qualified:
+        type: "boolean"
+        required: true
+        default: false
+      evacuation_marshals_assigned:
+        type: "integer"
+        required: true
+        min: 0
+        default: 0
+      shift_start:
+        type: "datetime"
+        required: true
+      shift_end:
+        type: "datetime"
+        required: true
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "DRAFT_ROSTER"
+      - "PUBLISHED"
+      - "UNDERSTAFFED_ALERT"
+      - "CONFIRMED"
+      - "ACTIVE"
+      - "COMPLETED"
+      - "CANCELLED"
+    valid_transitions:
+      DRAFT_ROSTER: ["PUBLISHED", "UNDERSTAFFED_ALERT", "CANCELLED"]
+      PUBLISHED: ["CONFIRMED", "UNDERSTAFFED_ALERT", "CANCELLED"]
+      UNDERSTAFFED_ALERT: ["PUBLISHED", "CONFIRMED", "CANCELLED"]
+      CONFIRMED: ["ACTIVE", "UNDERSTAFFED_ALERT", "CANCELLED"]
+      ACTIVE: ["COMPLETED"]
+      COMPLETED: []
+      CANCELLED: []
+
+  RetailInventory:
+    description: "Front-of-House interval hospitality, ice cream, bar, and programme stock item."
+    primary_key: "sku_id"
+    owning_department: "FOH_and_Retail"
+    operational_server: "foh_retail_mcp"
+    attributes:
+      sku_id:
+        type: "string"
+        required: true
+        format: "RET-XXX"
+      item_name:
+        type: "string"
+        required: true
+      category:
+        type: "enum"
+        values: ["INTERVAL_ICE_CREAM", "BAR_PREORDER", "HOSPITALITY_PACKAGE", "PROGRAMME", "MERCHANDISE"]
+        required: true
+      unit_price_gbp:
+        type: "decimal"
+        required: true
+        min: 0
+      stock_on_hand:
+        type: "integer"
+        required: true
+        min: 0
+      stock_reserved:
+        type: "integer"
+        required: true
+        min: 0
+        default: 0
+      stock_available:
+        type: "integer"
+        required: true
+        min: 0
+        description: "Computed as stock_on_hand - stock_reserved."
+      reorder_threshold:
+        type: "integer"
+        required: true
+        min: 0
+      preorder_lead_time_hours:
+        type: "integer"
+        required: true
+        default: 48
+      allergen_flags:
+        type: "array[string]"
+        required: true
+        default: []
+      lifecycle_state:
+        type: "enum"
+        required: true
+        ref: "lifecycle_states"
+    lifecycle_states:
+      - "ACTIVE"
+      - "LOW_STOCK"
+      - "OUT_OF_STOCK"
+      - "RESERVED_FOR_EVENT"
+      - "DISCONTINUED"
+    valid_transitions:
+      ACTIVE: ["LOW_STOCK", "OUT_OF_STOCK", "RESERVED_FOR_EVENT", "DISCONTINUED"]
+      LOW_STOCK: ["ACTIVE", "OUT_OF_STOCK", "RESERVED_FOR_EVENT", "DISCONTINUED"]
+      OUT_OF_STOCK: ["ACTIVE", "LOW_STOCK", "DISCONTINUED"]
+      RESERVED_FOR_EVENT: ["ACTIVE", "LOW_STOCK", "OUT_OF_STOCK"]
+      DISCONTINUED: []
+
+# ==============================================================================
+# Entity Relationship Graph
+# ==============================================================================
+relationships:
+  - name: "production_governed_by_deal_memo"
+    from: "Production"
+    to: "DealMemo"
+    cardinality: "1:0..1"
+    join_key: "Production.deal_memo_id == DealMemo.deal_memo_id"
+  - name: "production_schedules_performances"
+    from: "Production"
+    to: "Performance"
+    cardinality: "1:N"
+    join_key: "Production.production_id == Performance.production_id"
+  - name: "performance_uses_auditorium_zones"
+    from: "Performance"
+    to: "AuditoriumZone"
+    cardinality: "N:M"
+    join_key: "AuditoriumZone.performance_id == Performance.performance_id OR AuditoriumZone.performance_id IS NULL"
+  - name: "performance_contains_seat_allocations"
+    from: "Performance"
+    to: "SeatAllocation"
+    cardinality: "1:N"
+    join_key: "Performance.performance_id == SeatAllocation.performance_id"
+  - name: "zone_contains_seat_allocations"
+    from: "AuditoriumZone"
+    to: "SeatAllocation"
+    cardinality: "1:N"
+    join_key: "AuditoriumZone.zone_id == SeatAllocation.zone_id"
+  - name: "performance_hosts_group_bookings"
+    from: "Performance"
+    to: "GroupBooking"
+    cardinality: "1:N"
+    join_key: "Performance.performance_id == GroupBooking.performance_id"
+  - name: "account_places_group_bookings"
+    from: "CustomerAccount"
+    to: "GroupBooking"
+    cardinality: "1:N"
+    join_key: "CustomerAccount.account_id == GroupBooking.customer_account_id"
+  - name: "group_booking_holds_seat_allocations"
+    from: "GroupBooking"
+    to: "SeatAllocation"
+    cardinality: "1:N"
+    join_key: "GroupBooking.booking_id == SeatAllocation.group_booking_id"
+  - name: "performance_staffed_by_shifts"
+    from: "Performance"
+    to: "StaffShift"
+    cardinality: "1:N"
+    join_key: "Performance.performance_id == StaffShift.performance_id"
+  - name: "group_booking_reserves_retail_inventory"
+    from: "GroupBooking"
+    to: "RetailInventory"
+    cardinality: "N:M"
+    join_key: "GroupBooking.hospitality_items[].sku_id == RetailInventory.sku_id"
+
+# ==============================================================================
+# Cross-Department Trigger Links
+# ==============================================================================
+# Evaluated deterministically by the Supervisor whenever an entity is created,
+# queried for feasibility, or transitioned across lifecycle states.
+cross_department_triggers:
+
+  - trigger_id: "TRG-FOH-01"
+    name: "Under-16 Group FOH Staffing Ratio Check"
+    source_entity: "GroupBooking"
+    source_department: "BoxOffice"
+    target_entities: ["StaffShift", "Performance"]
+    target_department: "FOH_and_Retail"
+    target_mcp_server: "foh_retail_mcp"
+    precedence_domain: "VENUE_LICENSING_AND_STAGE_SAFETY"
+    blocking: true
+    condition:
+      expression: "GroupBooking.under_16_count > 30 OR (Performance.booked_under_16_count + GroupBooking.under_16_count) > 30"
+      description: "Triggered whenever a group booking includes more than 30 under-16 patrons or pushes the performance cumulative under-16 headcount above 30."
+    required_cognitive_mounts:
+      - "policy://creswell-grand/POL-FOH-02"
+    required_checks:
+      - check_id: "CHK-FOH-RATIO"
+        description: "Verify FOH usher staffing satisfies the mandatory 1:50 usher-to-patron ratio for under-16 patrons (in addition to 1:100 for adult patrons)."
+        emitted_symbolic_constraints:
+          under_16_usher_ratio: "1:50"
+          standard_usher_ratio: "1:100"
+    on_violation:
+      action: "FLAG_UNDERSTAFFED_AND_REQUIRE_ROSTER_UPLIFT"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "DutyManager"
+
+  - trigger_id: "TRG-SAF-01"
+    name: "Wheelchair Booking Zone Capacity and Evacuation Clearance Check"
+    source_entity: "SeatAllocation"
+    also_triggered_by: ["GroupBooking"]
+    source_department: "BoxOffice"
+    target_entities: ["AuditoriumZone", "DealMemo", "StaffShift"]
+    target_department: "FOH_and_Retail"
+    target_mcp_server: "foh_retail_mcp"
+    precedence_domain: "VENUE_LICENSING_AND_STAGE_SAFETY"
+    blocking: true
+    condition:
+      expression: "SeatAllocation.allocation_type == 'WHEELCHAIR_BAY' OR GroupBooking.wheelchair_space_count > 0"
+      description: "Triggered by any wheelchair bay reservation or group booking requesting wheelchair spaces."
+    required_cognitive_mounts:
+      - "policy://creswell-grand/POL-FOH-02"
+      - "contract://productions/{slug}/deal-memo"
+    required_checks:
+      - check_id: "CHK-WC-CAPACITY"
+        description: "Verify requested wheelchair bays plus already booked bays do not exceed AuditoriumZone.effective_wheelchair_capacity (applying stricter DealMemo override if present)."
+      - check_id: "CHK-EVAC-CLEARANCE"
+        description: "Verify AuditoriumZone.evacuation_clearance_status is not BLOCKED and, where RESTRICTED_TRACK_CROSSING applies, confirm evacuation marshals and zone cap compliance."
+        emitted_symbolic_constraints:
+          enforce_effective_wheelchair_cap: true
+          require_evacuation_clearance_verified: true
+    on_violation:
+      action: "DENY_OVER_CAPACITY_ALLOCATION_OR_ESCALATE"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "DutyManager"
+
+  - trigger_id: "TRG-SAF-02"
+    name: "Auditorium Infrastructure Removal and Sightline Warning Check"
+    source_entity: "SeatAllocation"
+    source_department: "BoxOffice"
+    target_entities: ["AuditoriumZone", "DealMemo"]
+    target_department: "FOH_and_Retail"
+    target_mcp_server: "ticketing_mcp"
+    precedence_domain: "VENUE_LICENSING_AND_STAGE_SAFETY"
+    blocking: true
+    condition:
+      expression: "Production.auditorium_config_override == true"
+      description: "Triggered for any seat allocation on a production with modified auditorium rows, scenic tracks, or sightline hazards."
+    required_cognitive_mounts:
+      - "contract://productions/{slug}/deal-memo"
+      - "policy://creswell-grand/POL-FOH-02"
+    required_checks:
+      - check_id: "CHK-REMOVED-ROWS"
+        description: "Hard-block any allocation in AuditoriumZone.removed_rows (e.g., Stalls Rows A-C removed for skating track infrastructure)."
+      - check_id: "CHK-SIGHTLINE-DISCLOSURE"
+        description: "Require explicit sightline_warning_acknowledged == true for rows in AuditoriumZone.restricted_sightline_rows."
+    on_violation:
+      action: "BLOCK_REMOVED_ROW_OR_REQUIRE_DISCLOSURE"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "DutyManager"
+
+  - trigger_id: "TRG-COM-01"
+    name: "Discount and Complimentary Ticket DealMemo Cap Check"
+    source_entity: "GroupBooking"
+    also_triggered_by: ["SeatAllocation"]
+    source_department: "BoxOffice"
+    target_entities: ["DealMemo", "Performance"]
+    target_department: "Finance"
+    target_mcp_server: "cognitive_mcp"
+    precedence_domain: "PRODUCTION_DEAL_MEMO"
+    blocking: true
+    condition:
+      expression: "GroupBooking.requested_discount_pct > 0 OR SeatAllocation.applied_discount_pct > 0 OR GroupBooking.complimentary_teacher_count > 0"
+      description: "Triggered whenever a discount or complimentary ticket allocation is requested on a production."
+    required_cognitive_mounts:
+      - "policy://creswell-grand/SOP-BO-01"
+      - "contract://productions/{slug}/deal-memo"
+    required_checks:
+      - check_id: "CHK-DISCOUNT-CAP"
+        description: "Resolve effective max_discount_pct by applying DealMemo.discount_cap_overrides for the target day_of_week and slot_type over SOP-BO-01 defaults."
+      - check_id: "CHK-COMP-RESTRICTION"
+        description: "Verify complimentary_teacher_count against DealMemo.complimentary_ticket_restrictions; block prohibited days unless valid gm_override_approval_ref is supplied."
+        emitted_symbolic_constraints:
+          max_discount_pct: "RESOLVED_FROM_DEAL_MEMO_OR_SOP"
+          max_complimentary_tickets: "RESOLVED_FROM_DEAL_MEMO_OR_SOP"
+    on_violation:
+      action: "CLAMP_TO_DEAL_MEMO_CAP_OR_ESCALATE"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "GeneralManager"
+
+  - trigger_id: "TRG-FIN-01"
+    name: "Post-Show Invoicing and Credit Terms Verification"
+    source_entity: "GroupBooking"
+    source_department: "BoxOffice"
+    target_entities: ["CustomerAccount"]
+    target_department: "Finance"
+    target_mcp_server: "finance_mcp"
+    precedence_domain: "FINANCE_CREDIT_TERMS"
+    blocking: true
+    condition:
+      expression: "GroupBooking.payment_method_requested == 'POST_SHOW_INVOICE' OR GroupBooking.payment_due_date > (Performance.performance_datetime - 14 days)"
+      description: "Triggered whenever a customer requests post-show invoicing or payment later than 14 days before curtain."
+    required_cognitive_mounts:
+      - "policy://creswell-grand/POL-FIN-04"
+    required_checks:
+      - check_id: "CHK-CREDIT-ELIGIBILITY"
+        description: "Verify CustomerAccount.account_status == 'ACTIVE', credit_approved == true, post_show_invoicing_eligible == true, and account_type in ['LEA_SCHOOL', 'VETTED_CORPORATE']."
+      - check_id: "CHK-CREDIT-HEADROOM"
+        description: "Verify (CustomerAccount.current_balance_gbp + GroupBooking.total_net_gbp) <= CustomerAccount.credit_limit_gbp."
+        emitted_symbolic_constraints:
+          allow_post_show_invoice: "RESOLVED_BOOLEAN"
+          payment_due_days_before_show: 14
+    on_violation:
+      action: "ENFORCE_PREPAYMENT_OR_REQUIRE_GM_APPROVAL"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "FinanceController"
+      override_authority: "GeneralManager"
+
+  - trigger_id: "TRG-RET-01"
+    name: "Interval Hospitality Pre-Order Stock and Lead-Time Check"
+    source_entity: "GroupBooking"
+    source_department: "BoxOffice"
+    target_entities: ["RetailInventory", "Performance"]
+    target_department: "FOH_and_Retail"
+    target_mcp_server: "foh_retail_mcp"
+    precedence_domain: "STANDARD_OPERATIONAL_SOP"
+    blocking: true
+    condition:
+      expression: "GroupBooking.hospitality_preorder_requested == true"
+      description: "Triggered when a booking includes interval ice cream, bar, or hospitality pre-orders."
+    required_cognitive_mounts:
+      - "policy://creswell-grand/POL-FOH-02"
+    required_checks:
+      - check_id: "CHK-PREORDER-LEAD-TIME"
+        description: "Verify request is placed at least RetailInventory.preorder_lead_time_hours (48 hours) prior to Performance.performance_datetime."
+      - check_id: "CHK-STOCK-AVAILABILITY"
+        description: "Verify RetailInventory.stock_available >= requested quantity and lifecycle_state != 'OUT_OF_STOCK'."
+        emitted_symbolic_constraints:
+          min_preorder_notice_hours: 48
+          require_live_stock_reservation: true
+    on_violation:
+      action: "DECLINE_OR_PARTIAL_RESERVE_WITH_CONFIRMATION"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "DutyManager"
+
+  - trigger_id: "TRG-BO-01"
+    name: "House Seat Release Window Check"
+    source_entity: "SeatAllocation"
+    source_department: "BoxOffice"
+    target_entities: ["Performance", "DealMemo"]
+    target_department: "BoxOffice"
+    target_mcp_server: "ticketing_mcp"
+    precedence_domain: "STANDARD_OPERATIONAL_SOP"
+    blocking: true
+    condition:
+      expression: "SeatAllocation.allocation_type == 'HOUSE_SEAT' AND target_state == 'AVAILABLE'"
+      description: "Triggered before releasing House Seats into general inventory."
+    required_cognitive_mounts:
+      - "policy://creswell-grand/SOP-BO-01"
+      - "contract://productions/{slug}/deal-memo"
+    required_checks:
+      - check_id: "CHK-HOUSE-RELEASE-WINDOW"
+        description: "Verify current time is within Performance.house_seat_release_window_hours (default T-24h) or explicit DealMemo/BoxOfficeManager release authorisation exists."
+    on_violation:
+      action: "HOLD_HOUSE_SEATS"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "BoxOfficeManager"
+
+  - trigger_id: "TRG-FIN-02"
+    name: "Production Settlement Split and Contra Charge Validation"
+    source_entity: "Production"
+    source_department: "Finance"
+    target_entities: ["DealMemo", "Performance"]
+    target_department: "Finance"
+    target_mcp_server: "finance_mcp"
+    precedence_domain: "PRODUCTION_DEAL_MEMO"
+    blocking: true
+    condition:
+      expression: "Production.lifecycle_state == 'CLOSED' AND target_state == 'SETTLED'"
+      description: "Triggered prior to final box office settlement with a visiting producer."
+    required_cognitive_mounts:
+      - "policy://creswell-grand/POL-FIN-04"
+      - "contract://productions/{slug}/deal-memo"
+    required_checks:
+      - check_id: "CHK-SPLIT-MECHANICS"
+        description: "Apply First-Call guarantee and producer/venue split percentages strictly from executed DealMemo."
+      - check_id: "CHK-CONTRA-ALLOWABILITY"
+        description: "Ensure all contra charges deducted match DealMemo.allowable_contra_charges and POL-FIN-04 definitions."
+    on_violation:
+      action: "HOLD_SETTLEMENT_FOR_RECONCILIATION"
+      fallback_if_unresolvable: "HALT_AND_ESCALATE"
+      escalation_role: "FinanceController"
+
+# ==============================================================================
+# Standard Symbolic Constraint Primitives (Passed from Supervisor to Workers)
+# ==============================================================================
+symbolic_constraint_registry:
+  max_discount_pct:
+    type: "decimal"
+    unit: "percent"
+    enforced_by: ["ticketing_mcp"]
+  max_complimentary_tickets:
+    type: "integer"
+    unit: "tickets"
+    enforced_by: ["ticketing_mcp"]
+  max_zone_wheelchair_spaces:
+    type: "integer"
+    unit: "bays"
+    enforced_by: ["ticketing_mcp", "foh_retail_mcp"]
+  blocked_rows:
+    type: "array[string]"
+    enforced_by: ["ticketing_mcp"]
+  mandatory_warning_rows:
+    type: "array[string]"
+    enforced_by: ["ticketing_mcp"]
+  required_usher_ratio_standard:
+    type: "string"
+    default: "1:100"
+    enforced_by: ["foh_retail_mcp"]
+  required_usher_ratio_under_16:
+    type: "string"
+    default: "1:50"
+    enforced_by: ["foh_retail_mcp"]
+  allow_post_show_invoice:
+    type: "boolean"
+    enforced_by: ["finance_mcp", "ticketing_mcp"]
+  payment_due_days_before_show:
+    type: "integer"
+    default: 14
+    enforced_by: ["finance_mcp", "ticketing_mcp"]
+  min_preorder_notice_hours:
+    type: "integer"
+    default: 48
+    enforced_by: ["foh_retail_mcp"]

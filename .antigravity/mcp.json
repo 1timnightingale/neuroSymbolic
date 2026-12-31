@@ -1,0 +1,48 @@
+{
+  "mcpServers": {
+    "cognitive_mcp": {
+      "command": "./.venv/bin/python",
+      "args": [
+        "mcp_servers/cognitive_mcp.py"
+      ],
+      "env": {
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "THEATRE_CORPUS_DIR": "./corpus"
+      }
+    },
+    "ticketing_mcp": {
+      "command": "./.venv/bin/python",
+      "args": [
+        "mcp_servers/ticketing_mcp.py"
+      ],
+      "env": {
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "THEATRE_DB_PATH": "./data/theatre_ops.db"
+      }
+    },
+    "finance_mcp": {
+      "command": "./.venv/bin/python",
+      "args": [
+        "mcp_servers/finance_mcp.py"
+      ],
+      "env": {
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "THEATRE_DB_PATH": "./data/theatre_ops.db"
+      }
+    },
+    "foh_retail_mcp": {
+      "command": "./.venv/bin/python",
+      "args": [
+        "mcp_servers/foh_retail_mcp.py"
+      ],
+      "env": {
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "THEATRE_DB_PATH": "./data/theatre_ops.db"
+      }
+    }
+  }
+}

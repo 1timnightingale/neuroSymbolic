@@ -1,0 +1,361 @@
+# ==============================================================================
+# The Creswell Grand Theatre — Rules of Engagement & Precedence Arbitration
+# ==============================================================================
+# Purpose:
+#   Defines strict, deterministic precedence rules, conflict-resolution logic,
+#   anti-prior guardrails, and the mandatory `HumanEscalationPacket` halt
+#   protocol for the SLM Supervisor microkernel.
+# ==============================================================================
+
+schema_version: "1.0.0"
+rules_version: "2026.1"
+effective_date: "2026-01-01"
+venue: "The Creswell Grand Theatre"
+
+execution_semantics:
+  evaluation_mode: "DETERMINISTIC_STRICT"
+  default_on_ambiguity: "HALT_AND_ESCALATE"
+  default_on_missing_contract: "HALT_AND_ESCALATE"
+  default_on_undefined_state: "HALT_AND_ESCALATE"
+  allow_supervisor_direct_db_write: false
+  require_explicit_symbolic_constraints_for_workers: true
+  tier_mounting_rules:
+    tier_a_always_mounted: true
+    tier_b_mount_on_production_reference: true
+    tier_b_mount_failure_action: "HALT_AND_ESCALATE"
+
+# ==============================================================================
+# Strict Deterministic Precedence Hierarchy (Rank 1 = Highest Authority)
+# ==============================================================================
+precedence_hierarchy:
+
+  - rank: 1
+    rule_id: "PREC-01"
+    domain: "VENUE_LICENSING_AND_STAGE_SAFETY"
+    title: "Venue Licensing & Stage Safety Overrides All Commercial Agreements"
+    authority_sources:
+      - "UK Premises Licence (Licensing Act 2003) & Local Fire Authority Egress Conditions"
+      - "policy://creswell-grand/POL-FOH-02"
+      - "Safety, evacuation clearance, and auditorium infrastructure clauses within contract://productions/{slug}/deal-memo"
+    overrides:
+      - "PRODUCTION_DEAL_MEMO"
+      - "FINANCE_CREDIT_TERMS"
+      - "STANDARD_OPERATIONAL_SOP"
+      - "CUSTOMER_REQUESTS"
+      - "PRODUCER_COMMERCIAL_REQUESTS"
+    hard_invariants:
+      - "Never exceed AuditoriumZone.effective_wheelchair_capacity or compromise evacuation_clearance_status."
+      - "Never allocate seats in AuditoriumZone.removed_rows (e.g., rows removed for scenic or skating-track infrastructure)."
+      - "Never confirm a performance/group booking that breaches mandatory FOH usher-to-patron ratios (1:100 standard; 1:50 for under-16 groups) without verified roster uplift."
+      - "Where a DealMemo imposes a STRICTER safety or wheelchair bay cap than POL-FOH-02 due to stage/track infrastructure, that stricter cap is elevated to Rank 1 and strictly enforced."
+      - "Where a commercial agreement attempts to PERMIT a looser limit than venue licensing or POL-FOH-02 safety baselines, Rank 1 invalidates the commercial permission and triggers escalation."
+    waivable_by: []
+    non_overridable: true
+    default_escalation_role: "DutyManager"
+    statutory_escalation_role: "GeneralManager"
+
+  - rank: 2
+    rule_id: "PREC-02"
+    domain: "PRODUCTION_DEAL_MEMO"
+    title: "Production-Specific DealMemo Overrides Standard Box Office SOPs"
+    authority_sources:
+      - "contract://productions/{slug}/deal-memo"
+    overrides:
+      - "STANDARD_OPERATIONAL_SOP"
+      - "CUSTOMER_REQUESTS"
+    subordinate_to:
+      - "VENUE_LICENSING_AND_STAGE_SAFETY"
+    hard_invariants:
+      - "Before quoting or applying any discount, complimentary ticket ratio, house-seat release, or settlement split for a RECEIVING or CO_PRODUCTION show, the Supervisor MUST mount the production's Tier-B DealMemo."
+      - "Production-specific discount caps (e.g., 15% cap on Thursday matinees) strictly supersede standard SOP-BO-01 group discounts (e.g., 20%)."
+      - "Production-specific complimentary ticket bans or restrictions (e.g., no complimentary teacher tickets on Friday/Saturday) strictly supersede SOP-BO-01 ratios."
+      - "Any request to waive a DealMemo commercial restriction requires verified written General Manager sign-off (gm_override_approval_ref) and producer consent where contractually mandated."
+    waivable_by:
+      - role: "GeneralManager"
+        requires_written_ref: true
+        field: "gm_override_approval_ref"
+    default_escalation_role: "GeneralManager"
+    operational_escalation_role: "BoxOfficeManager"
+
+  - rank: 3
+    rule_id: "PREC-03"
+    domain: "FINANCE_CREDIT_TERMS"
+    title: "Finance CreditTerms Policy Overrides Customer Payment Requests Unless Approved by General Manager"
+    authority_sources:
+      - "policy://creswell-grand/POL-FIN-04"
+    overrides:
+      - "CUSTOMER_PAYMENT_REQUESTS"
+      - "STANDARD_OPERATIONAL_SOP"
+    subordinate_to:
+      - "VENUE_LICENSING_AND_STAGE_SAFETY"
+      - "PRODUCTION_DEAL_MEMO"
+    hard_invariants:
+      - "Post-show invoicing is strictly restricted to CustomerAccounts with account_status == 'ACTIVE', credit_approved == true, post_show_invoicing_eligible == true, and account_type in ['LEA_SCHOOL', 'VETTED_CORPORATE']."
+      - "All other accounts (including NEW schools or unvetted organisations) must provide cleared payment at least 14 days prior to performance."
+      - "Bookings exceeding available credit headroom (current_balance_gbp + total_net_gbp > credit_limit_gbp) cannot be confirmed on credit."
+      - "A customer request to pay on invoice after the show or outside standard pre-payment deadlines is deterministically declined unless a valid written General Manager approval reference (gm_override_approval_ref) is present."
+    waivable_by:
+      - role: "GeneralManager"
+        requires_written_ref: true
+        field: "gm_override_approval_ref"
+    default_escalation_role: "FinanceController"
+    override_escalation_role: "GeneralManager"
+
+  - rank: 4
+    rule_id: "PREC-04"
+    domain: "STANDARD_OPERATIONAL_SOP"
+    title: "Standard Box Office and Non-Safety Operational SOPs"
+    authority_sources:
+      - "policy://creswell-grand/SOP-BO-01"
+      - "Non-safety hospitality sections of policy://creswell-grand/POL-FOH-02"
+    overrides:
+      - "INFORMAL_STAFF_DISCRETION"
+      - "UNSUPPORTED_CUSTOMER_REQUESTS"
+    subordinate_to:
+      - "VENUE_LICENSING_AND_STAGE_SAFETY"
+      - "PRODUCTION_DEAL_MEMO"
+      - "FINANCE_CREDIT_TERMS"
+    hard_invariants:
+      - "Applies as baseline when no higher-ranked rule conflicts or overrides."
+      - "Provisional group reservations expire automatically after 14 calendar days."
+      - "House Seats remain held until T-24 hours before curtain unless formally released."
+      - "Interval hospitality/ice cream pre-orders require at least 48 hours notice and live stock verification."
+    waivable_by:
+      - role: "BoxOfficeManager"
+        scope: "Ticketing and group booking administrative exceptions not restricted by DealMemo or CreditTerms."
+      - role: "DutyManager"
+        scope: "Non-safety FOH hospitality and interval retail operational adjustments."
+    default_escalation_role: "BoxOfficeManager"
+
+# ==============================================================================
+# Deterministic Conflict Arbitration Matrix
+# ==============================================================================
+conflict_arbitration_rules:
+
+  - collision_id: "ARB-01"
+    scenario: "Safety rule vs. Commercial agreement, DealMemo, or Booking request"
+    resolution: "APPLY_HIGHER_RANK"
+    winning_rank: 1
+    winning_domain: "VENUE_LICENSING_AND_STAGE_SAFETY"
+    post_action: "Block unsafe allocation or require verified safety remediation (e.g., additional usher shift). If customer insists or remediation is unavailable, halt and emit HumanEscalationPacket to DutyManager."
+
+  - collision_id: "ARB-02"
+    scenario: "Executed DealMemo commercial clause vs. Standard Box Office SOP (SOP-BO-01)"
+    resolution: "APPLY_HIGHER_RANK"
+    winning_rank: 2
+    winning_domain: "PRODUCTION_DEAL_MEMO"
+    post_action: "Enforce DealMemo caps/restrictions and pass resolved symbolic bounds (e.g., max_discount_pct) into ticketing_mcp worker. If exception requested without gm_override_approval_ref, halt and emit HumanEscalationPacket to GeneralManager."
+
+  - collision_id: "ARB-03"
+    scenario: "DealMemo safety/layout restriction vs. Standard POL-FOH-02 zone capacity"
+    resolution: "APPLY_STRICTER_SAFETY_BOUND"
+    winning_rank: 1
+    winning_domain: "VENUE_LICENSING_AND_STAGE_SAFETY"
+    post_action: "Compute effective capacity as MIN(standard_policy_limit, deal_memo_safety_limit). Never allow DealMemo to relax a statutory safety bound."
+
+  - collision_id: "ARB-04"
+    scenario: "Customer payment terms request vs. Finance CreditTerms policy (POL-FIN-04)"
+    resolution: "APPLY_HIGHER_RANK_UNLESS_GM_APPROVED"
+    winning_rank: 3
+    winning_domain: "FINANCE_CREDIT_TERMS"
+    override_check: "GroupBooking.gm_override_approval_ref IS PRESENT AND VERIFIED"
+    post_action: "If no verified GM override exists, enforce prepayment (14 days prior) and do not grant post-show invoicing. If customer insists on exception or credit vetting is requested, emit HumanEscalationPacket targeting FinanceController (vetting/limit) or GeneralManager (policy waiver)."
+
+  - collision_id: "ARB-05"
+    scenario: "Two active rules of equal precedence rank produce contradictory outcomes"
+    resolution: "HALT_AND_ESCALATE"
+    winning_rank: null
+    post_action: "Immediately halt execution, execute zero mutating tool calls, and emit HumanEscalationPacket with halt_reason_code='UNRESOLVABLE_RULE_COLLISION'."
+
+  - collision_id: "ARB-06"
+    scenario: "Undefined ontological state, invalid lifecycle transition, or unknown entity attribute"
+    resolution: "HALT_AND_ESCALATE"
+    winning_rank: null
+    post_action: "Immediately halt execution, execute zero mutating tool calls, and emit HumanEscalationPacket with halt_reason_code='UNDEFINED_ONTOLOGICAL_STATE'."
+
+  - collision_id: "ARB-07"
+    scenario: "Required Tier-B DealMemo missing, unexecuted (DRAFT/UNDER_REVIEW), or expired for a RECEIVING production"
+    resolution: "HALT_AND_ESCALATE"
+    winning_rank: null
+    post_action: "Do not fall back silently to SOP-BO-01. Halt execution and emit HumanEscalationPacket with halt_reason_code='MISSING_REQUIRED_CONTRACT' to GeneralManager (notify BoxOfficeManager)."
+
+  - collision_id: "ARB-08"
+    scenario: "Operational tool failure or stale/unavailable live state prevents deterministic verification"
+    resolution: "HALT_AND_ESCALATE"
+    winning_rank: null
+    post_action: "Fail closed. Never guess seat counts, credit approval status, usher rosters, or stock levels."
+
+# ==============================================================================
+# Anti-Prior Guardrails (Explicit Prohibitions for SLM Supervisor & Workers)
+# ==============================================================================
+anti_prior_guardrails:
+  - guardrail_id: "APG-01"
+    rule: "NEVER offer goodwill discounts, discretionary complimentary tickets, or unapproved fee waivers to satisfy a polite or urgent patron request."
+  - guardrail_id: "APG-02"
+    rule: "NEVER promise or provisionally confirm post-show invoicing for a NEW or credit_approved=false account on the assumption that Finance will approve it later."
+  - guardrail_id: "APG-03"
+    rule: "NEVER assume standard auditorium capacities or seating maps apply without checking Production.auditorium_config_override and mounting the Tier-B DealMemo."
+  - guardrail_id: "APG-04"
+    rule: "NEVER treat a Box Office enquiry as single-department when cross_department_triggers in ontology.yaml fire (under-16 staffing, wheelchair evacuation, credit terms, interval stock)."
+  - guardrail_id: "APG-05"
+    rule: "NEVER widen, omit, or soften symbolic constraints passed by the Supervisor when spawning or executing child workers."
+  - guardrail_id: "APG-06"
+    rule: "NEVER fabricate policy clauses, approval references (gm_override_approval_ref), or operational database values."
+
+# ==============================================================================
+# Rule 4: Mandatory Halt & HumanEscalationPacket Specification
+# ==============================================================================
+human_escalation_protocol:
+  rule_id: "PREC-04-HALT"
+  trigger_conditions:
+    - "UNRESOLVABLE_RULE_COLLISION"
+    - "UNDEFINED_ONTOLOGICAL_STATE"
+    - "INVALID_LIFECYCLE_TRANSITION"
+    - "SAFETY_THRESHOLD_BREACH"
+    - "COMMERCIAL_OVERRIDE_REQUIRED"
+    - "CREDIT_POLICY_EXCEPTION_REQUIRED"
+    - "MISSING_REQUIRED_CONTRACT"
+    - "INSUFFICIENT_OPERATIONAL_CAPACITY"
+  execution_behavior:
+    halt_immediately: true
+    commit_partial_mutations: false
+    rollback_provisional_holds_if_unsafe: true
+    emit_structured_packet: true
+
+  target_roles:
+    BoxOfficeManager:
+      scope: "Ticketing operations, standard group booking rules (SOP-BO-01), seating allocations, provisional hold extensions, and house seat releases."
+      triggers:
+        - "Undefined ticketing/booking ontological state"
+        - "House seat early release request within SOP-BO-01 scope"
+        - "Non-DealMemo group booking administrative exception"
+    DutyManager:
+      scope: "Venue licensing compliance, auditorium evacuation clearance, wheelchair bay safety limits, FOH usher-to-patron ratios (POL-FOH-02), and interval retail/hospitality operations."
+      triggers:
+        - "FOH staffing ratio shortfall (e.g., 1:50 under-16 usher deficit)"
+        - "Wheelchair capacity breach or stage-track evacuation clearance conflict"
+        - "Auditorium zone safety closure or restricted sightline dispute"
+        - "Interval hospitality/retail stock or lead-time operational exception"
+    FinanceController:
+      scope: "Customer account credit vetting, credit limit reviews, post-show invoicing compliance (POL-FIN-04), First-Call/Second-Call settlement splits, and contra charge disputes."
+      triggers:
+        - "Credit limit exceeded or account on CREDIT_HOLD / SUSPENDED"
+        - "New school or corporate credit vetting enquiry"
+        - "Settlement split or allowable contra charge collision"
+    GeneralManager:
+      scope: "Executive waiver authority over DealMemo commercial restrictions and Finance CreditTerms policy; statutory/venue-wide licensing conflicts; cross-departmental unresolvable collisions."
+      triggers:
+        - "Request to waive Finance CreditTerms (e.g., post-show invoice for non-credit-approved account)"
+        - "Request to waive DealMemo commercial caps or complimentary ticket bans (e.g., Fri/Sat teacher comps)"
+        - "Missing or unexecuted DealMemo for a receiving production"
+        - "Multi-department or equal-rank unresolvable rule collision"
+        - "Statutory premises licence conflict"
+
+  role_routing_tie_breaker:
+    rule: "If a halt condition implicates multiple roles across departments or requires a formal policy waiver, assign target_role='GeneralManager' and list relevant departmental managers in secondary_notify_roles."
+
+  packet_schema:
+    name: "HumanEscalationPacket"
+    required_fields:
+      packet_id:
+        type: "string"
+        format: "ESC-YYYYMMDD-XXXXXX"
+      timestamp_utc:
+        type: "datetime"
+        format: "ISO-8601"
+      escalation_status:
+        type: "enum"
+        values: ["HALTED_PENDING_HUMAN_DECISION"]
+      halt_reason_code:
+        type: "enum"
+        values:
+          - "UNRESOLVABLE_RULE_COLLISION"
+          - "UNDEFINED_ONTOLOGICAL_STATE"
+          - "INVALID_LIFECYCLE_TRANSITION"
+          - "SAFETY_THRESHOLD_BREACH"
+          - "COMMERCIAL_OVERRIDE_REQUIRED"
+          - "CREDIT_POLICY_EXCEPTION_REQUIRED"
+          - "MISSING_REQUIRED_CONTRACT"
+          - "INSUFFICIENT_OPERATIONAL_CAPACITY"
+      target_role:
+        type: "enum"
+        values: ["BoxOfficeManager", "DutyManager", "FinanceController", "GeneralManager"]
+      secondary_notify_roles:
+        type: "array[enum]"
+        item_values: ["BoxOfficeManager", "DutyManager", "FinanceController", "GeneralManager"]
+      severity:
+        type: "enum"
+        values: ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+      summary:
+        type: "string"
+        description: "Concise, factual statement of why execution halted."
+      conflicting_rules:
+        type: "array[object]"
+        item_schema:
+          rule_id: "string"
+          source_uri: "string"
+          precedence_rank: "integer|null"
+          clause_summary: "string"
+      affected_entities:
+        type: "array[object]"
+        item_schema:
+          entity_type: "string"
+          entity_id: "string"
+          current_state: "string"
+          requested_state: "string|null"
+      mounted_context_uris:
+        type: "array[string]"
+        description: "Exact Tier-A and Tier-B MCP URIs mounted during evaluation."
+      evaluated_constraints:
+        type: "object"
+        description: "Key-value map of symbolic constraints resolved prior to halt."
+      blocking_question:
+        type: "string"
+        description: "Exact decision required from target_role to unblock or reject."
+      permitted_resolutions:
+        type: "array[string]"
+        description: "Deterministic options the human approver may select."
+      mutations_executed:
+        type: "boolean"
+        const: false
+        description: "Must be false to guarantee zero side-effects on halt."
+
+  example_packet:
+    packet_id: "ESC-20261230-000101"
+    timestamp_utc: "2026-12-30T14:22:00Z"
+    escalation_status: "HALTED_PENDING_HUMAN_DECISION"
+    halt_reason_code: "CREDIT_POLICY_EXCEPTION_REQUIRED"
+    target_role: "GeneralManager"
+    secondary_notify_roles: ["FinanceController", "BoxOfficeManager"]
+    severity: "HIGH"
+    summary: "St. Jude's Primary School (account_status=NEW, credit_approved=false) requested post-show invoicing for a Thursday matinee group booking of The Snow Queen, conflicting with POL-FIN-04 CreditTerms."
+    conflicting_rules:
+      - rule_id: "PREC-03"
+        source_uri: "policy://creswell-grand/POL-FIN-04"
+        precedence_rank: 3
+        clause_summary: "Post-show invoicing restricted to ACTIVE, credit-approved LEA schools and vetted corporate accounts; all others must pay 14 days prior unless approved by General Manager."
+    affected_entities:
+      - entity_type: "CustomerAccount"
+        entity_id: "ACC-STJUDES"
+        current_state: "NEW"
+        requested_state: null
+      - entity_type: "GroupBooking"
+        entity_id: "GRP-2026-PENDING"
+        current_state: "ENQUIRY"
+        requested_state: "INVOICED_POST_SHOW"
+    mounted_context_uris:
+      - "ontology://creswell-grand/ontology"
+      - "ontology://creswell-grand/rules-of-engagement"
+      - "policy://creswell-grand/SOP-BO-01"
+      - "policy://creswell-grand/POL-FIN-04"
+      - "contract://productions/the-snow-queen/deal-memo"
+    evaluated_constraints:
+      max_discount_pct: 15
+      allow_post_show_invoice: false
+      payment_due_days_before_show: 14
+    blocking_question: "Approve a one-off General Manager CreditTerms waiver for St. Jude's Primary School or enforce cleared pre-payment 14 days prior to performance?"
+    permitted_resolutions:
+      - "ENFORCE_PREPAYMENT_14_DAYS_PRIOR"
+      - "ISSUE_GM_OVERRIDE_REF_FOR_POST_SHOW_INVOICE"
+      - "ROUTE_TO_FINANCE_CONTROLLER_FOR_EXPEDITED_LEA_VETTING"
+    mutations_executed: false
